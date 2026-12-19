@@ -9,6 +9,9 @@
 | Archivo | `Uberleben.exe`, 6.542.571 bytes, PE32 i386 GUI |
 | Motor | **Game Maker 6.0** (runner Delphi, Direct3D8 / DirectMusic) |
 | Datos del juego | Adjuntos al exe en el offset **1.600.000**: magic `1234321`, versión `600` |
+| Formato real (resuelto) | `D3DX8.dll` zlib → `READY` → zlib(gamedata) → basura + semilla 17628 → tabla de sustitución → `.gm6` v600 completo. Código de scripts: zlib + sustitución con semilla 12345. Ver docstring de `tools/gm6_extract.py` |
+| Contenido | 22 sonidos WAV, 34 sprites, 2 fondos, 2 fuentes (Fixedsys bold), 11 scripts, 19 objetos (~1.300 líneas de GML), 2 rooms (`title` 30 fps, `room0` 640×480 **40 fps**) |
+| Nivel 1 | **Snow = `global.area = 0`** (confirmado en `title.gml`). Otros: Tree, Death Star, Molten, Dry Storm, Lush Mine |
 | Formato | Bloque de settings comprimido con zlib + recursos cifrados con *swap table* (formato GM6 exe, documentado por la comunidad: LateralGM / gm-decompilers) |
 | Herramientas instaladas | Python 3.12, Node 24, npm 11, git, ffmpeg 9 |
 | Faltan | fluidsynth (solo si hay música MIDI) |
@@ -54,14 +57,14 @@ UBERLEBEN/
 
 Objetivo: tener todos los recursos y el código fuente del juego en archivos legibles.
 
-- [ ] 1.1 `git init`, `.gitignore` (excluir `extracted/` pesado si conviene), primer commit con el exe y este plan.
-- [ ] 1.2 Escribir `tools/gm6_extract.py` (Python puro + zlib + Pillow):
+- [x] 1.1 `git init`, `.gitignore` (excluir `extracted/` pesado si conviene), primer commit con el exe y este plan.
+- [x] 1.2 Escribir `tools/gm6_extract.py` (Python puro + zlib + Pillow):
   - leer header en 1.600.000 (magic, versión, flag debug)
   - inflar el bloque de settings (tamaño de ventana, fullscreen, colores, cursor, F4/ESC, prioridad, loading bar, etc.)
   - saltear el runner D3D/DLL embebido si existe
   - descifrar el resto con la *swap table* (seeds basura → tabla de 256 bytes → des-sustitución)
   - parsear, en orden: Sounds, Sprites, Backgrounds, Paths, Scripts, Fonts, Time Lines, Objects, Rooms, include files, Game Information, orden de rooms
-- [ ] 1.3 Exportar:
+- [x] 1.3 Exportar:
   - sprites → PNG por subimagen + `sprites.json` (origen x/y, bbox, máscara precisa sí/no, transparencia)
   - fondos → PNG + `backgrounds.json` (tiles: tamaño, offset, separación)
   - sonidos → archivo original (WAV/MID/MP3) + `sounds.json` (tipo, volumen, pan, preload, efectos)
@@ -69,8 +72,8 @@ Objetivo: tener todos los recursos y el código fuente del juego en archivos leg
   - objetos → `objects/<nombre>.json` con sprite, solid, visible, depth, persistent, parent, mask y **cada evento con su lista de acciones** (D&D convertido a pseudocódigo legible + bloques GML)
   - rooms → `rooms/<nombre>.json` (tamaño, speed, color, fondos, views, instancias con su creation code, tiles)
   - settings, fonts, paths, timelines → JSON
-- [ ] 1.4 Verificar: contadores de recursos coherentes, los PNG se ven bien (abrirlos), los sonidos se reproducen.
-- [ ] **Plan B si el cifrado da problemas:** probar decompiladores GM6 existentes de la comunidad para obtener un `.gm6`, y abrirlo con LateralGM (Java) para inspeccionar/exportar. Solo con herramientas descargadas a una carpeta aislada.
+- [x] 1.4 Verificar: contadores de recursos coherentes, los PNG se ven bien (abrirlos), los sonidos se reproducen.
+- [x] ~~**Plan B si el cifrado da problemas:**~~ (no hizo falta) probar decompiladores GM6 existentes de la comunidad para obtener un `.gm6`, y abrirlo con LateralGM (Java) para inspeccionar/exportar. Solo con herramientas descargadas a una carpeta aislada.
 
 **Hecho cuando:** existe `extracted/` completo y `docs/INVENTARIO.md` lista cada recurso con miniatura/nombre.
 
@@ -84,8 +87,8 @@ Objetivo: entender exactamente qué hace cada cosa antes de programar.
 - [ ] 2.4 `docs/NIVEL1.md`: render del room completo a PNG (fondos + tiles + sprites de instancias) para tener la "foto" de referencia del mapa.
 - [ ] 2.5 Lista de funciones GML y acciones D&D usadas en las partes a portar → es la lista exacta de lo que el runtime web tiene que implementar (nada más, nada menos).
 - [x] 2.6 Video de referencia descargado (`referencia/`). Falta: anotar en `docs/VIDEO.md` los timestamps de intro, menú, inicio y fin de Snow, golpes, toma de anillos y muertes/reinicios. Sacar cuadros clave a `referencia/frames/`.
-- [ ] 2.7 **Cómo se dibuja el túnel:** averiguar en el código si usa funciones `d3d_*` (3D real de GM6) o sprites/fondos 2D escalados por capas. De eso depende la técnica web: WebGL con proyección perspectiva si es 3D real, Canvas 2D si es 2D por capas.
-- [ ] 2.8 Generación de la cueva: ¿la cueva está armada a mano en rooms, o se genera por código (semilla y largo según "Cave Length Difficulty")? Documentar el algoritmo exacto.
+- [x] 2.7 **Cómo se dibuja el túnel:** RESUELTO en Etapa 1: son sprites 2D de siluetas (`spr_holes` 40 cuadros para Snow, 320×240 útiles dentro de texturas 512×256) que el objeto `holes` escala y tiñe → **Canvas 2D alcanza**, sin WebGL. Falta documentar la fórmula exacta de escala/color. averiguar en el código si usa funciones `d3d_*` (3D real de GM6) o sprites/fondos 2D escalados por capas. De eso depende la técnica web: WebGL con proyección perspectiva si es 3D real, Canvas 2D si es 2D por capas.
+- [~] 2.8 Generación de la cueva: es por código (`room0` solo tiene `camera` y `timer`; `camera` crea todo). Falta documentar el algoritmo. ¿la cueva está armada a mano en rooms, o se genera por código (semilla y largo según "Cave Length Difficulty")? Documentar el algoritmo exacto.
 
 **Hecho cuando:** los 4 docs existen y la lista 2.5 está completa.
 
