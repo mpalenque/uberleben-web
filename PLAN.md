@@ -92,6 +92,8 @@ Objetivo: entender exactamente qué hace cada cosa antes de programar.
 
 **Hecho cuando:** los 4 docs existen y la lista 2.5 está completa.
 
+> **Estado 2026-12-19:** Etapas 2–4 hechas en forma comprimida: el nivel Snow es jugable en `web/` (ver PROGRESO.md). El túnel resultó ser 3D real (d3d) → WebGL2.
+
 ## ETAPA 3 — Runtime web estilo Game Maker 6  *(1–2 sesiones)*
 
 Objetivo: un motor chico en TS que se comporte como GM6 en lo que el juego usa.

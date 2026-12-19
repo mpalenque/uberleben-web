@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Das Überleben Dem Großen Sprung</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas#game {
+    image-rendering: pixelated; image-rendering: crisp-edges;
+    background: #000; display: block;
+  }
+  #boot {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; font: bold 18px "Fixedsys", "Courier New", monospace; cursor: pointer; text-align: center;
+    background: #000; user-select: none;
+  }
+  #boot small { margin-top: 14px; font-size: 13px; color: #aaa; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="640" height="480"></canvas></div>
+<div id="boot">
+  <div id="bootmsg">Cargando…</div>
+  <small>Flechas / Enter en el menú · Enter reinicia · Esc vuelve al menú</small>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

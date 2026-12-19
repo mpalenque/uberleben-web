@@ -17,3 +17,17 @@
 - Hallazgos: el túnel es 2D por capas (Canvas 2D alcanza); nivel 1 = Snow = `global.area=0`; `room0` corre a 40 fps; todo se genera desde `camera`.
 - Nota técnica: correr los scripts con `python` (sin `-I`), porque Pillow está en el site-packages del usuario.
 - **Próximo paso:** Etapa 2 — leer `extracted/objects/camera.gml`, `holes.gml`, `player.gml`, `title.gml`, `timer.gml` y escribir docs/FLUJO.md, OBJETOS.md, FISICA.md.
+
+## 2026-12-19 — Sesión 1 (cont.): JUEGO JUGABLE (Etapas 2–4 comprimidas)
+- **Corrección importante:** el túnel NO es 2D por capas. Es 3D real con `d3d_*` de GM6: un bloque 320×240×3100 (`d3d_draw_block`), huecos como pisos texturizados (`d3d_draw_floor`) que avanzan en z a `global.speeds`, niebla lineal 0..3000 con el color de fondo, y cámara `d3d_set_projection` desde z=0 mirando a z=-3000. Se usa **WebGL2**, no Canvas 2D.
+- Cámara: lookAt mano izquierda (Direct3D), fov 45°, 4/3, near 1, far 32000. La escala del personaje coincide con la del video (~38 px a 640×480).
+- `web/` (Vite + TypeScript): `npm install` y luego `npm run dev` → http://127.0.0.1:5173/
+  - `src/engine.ts`: mini runtime GM6 (alarmas → teclas → step → movimiento/animación → colisiones precisas por píxel → draw → cambio de room), globals con 0 por defecto.
+  - `src/gl.ts`: d3d_draw_floor/wall/block, niebla por píxel, alpha test, nearest, texto con las fuentes bitmap originales y gradiente de `draw_text_color`.
+  - `src/objects.ts`: port 1:1 de camera, holes, tinyhole, coin, air, ring, blood, fadein, player, timer y title, con sus quirks (precedencia de `or`/`and` en golpes y bordes, el timer que suma dos veces por frame, `gv` que vuelve a 0 → "Master Volume: -100").
+  - `src/audio.ts`: WAV originales con Web Audio (volumen GM→dB aproximado). `src/input.ts`: teclado, numpad, mouse (pointer lock) y joysticks (Gamepad API).
+  - `loc.dat` → localStorage (`uberleben.loc.dat`).
+- Assets web: `python tools/build_web_assets.py` (copia de extracted/ → web/public/assets + manifest.json).
+- Probado en Chrome headless: menú, juego, golpes, muerte y reinicio, paracaídas y aterrizaje, Esc al menú, récord guardado, Spin (personajes derechos), sangre y replay. Sin errores de consola.
+- Solo Snow: la opción Level del menú queda fija en Snow.
+- **Pendiente (Etapa 5–6):** comparar cuadro a cuadro con el video, verificar el volumen relativo de los sonidos, joysticks reales, documentar en docs/ (FLUJO/FISICA), build estático y deploy.
