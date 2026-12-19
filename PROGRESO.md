@@ -63,3 +63,13 @@
 - Lista de MIDIs del creador de la sala (guardada en localStorage, se manda a cada jugador que entra); `RoundP.mu` dice qué tema suena en cada ronda (al azar, sin repetir el anterior). Botón/tecla M para apagar la música (se recuerda).
 - Puntaje: el jugador suma en su PC (vivo, anillos, golpes, aterrizaje) y lo manda en el reporte; el creador suma los totales de la sala al terminar cada ronda (+500 al ganador) y manda el ranking cada 0,5 s.
 - Los `.mid` de la raíz del proyecto están en `.gitignore`: no se publican en el sitio.
+
+## 2026-12-19 — manuel.mid por defecto y fiesta del paracaídas
+- `web/public/music/manuel.mid` es el tema por defecto del online (cada PC lo baja del sitio; si falla, suena el tema original). Este sí se publica, a propósito.
+- `src/fx.ts` (`Party` + `celebrate()`): al abrir el paracaídas, fuegos artificiales (cohetes desde el fondo del pozo; peonía, crisantemo, anillo, sauce dorado, crossette, corazón, carita feliz, estrobo, palmera), cañón y lluvia de confeti, brillitos alrededor del que se salvó, onda expansiva, flash, temblor de cámara (`R.shake`) y sonidos sintetizados (silbido, explosión, chasquidos, fanfarria). Se engancha en `Player`, `LPlayer` (LOCURA y online) y `RemotePlayer` (cuando otro abre el paracaídas en la sala).
+- Probado headless (Chrome + puppeteer-core en scratchpad): sin errores, ~3500 chispas + 800 papelitos.
+
+## 2026-12-19 — Versión local x50 (`cincuenta.html`)
+- `src/cincuenta/cincuenta-main.ts`: juego original (Snow) sin red, una sola room. `Camera50` crea 50 jugadores en formación 10x5 (colores de `playerColor`), todos con las flechas; `Timer50` muestra "Vivos: N/50" y guarda el récord aparte (`uberleben.50.best`). B = sangre on/off, Enter/Esc reinician.
+- `Camera.spawnPlayers()` separado de `roomStart()` para poder reemplazarlo. `audio.ts`: como mucho 4 copias del mismo sonido a la vez.
+- Probado headless: 50 jugadores se mueven juntos, 50 paracaídas + fiesta, sin errores.

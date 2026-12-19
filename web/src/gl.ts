@@ -86,6 +86,7 @@ export class Renderer {
   fogEnd = 1
   additive = false
   fov = 45 // grados (GM6 usa 45)
+  shake = 0 // temblor de camara (lo pone la fiesta del paracaidas; se apaga en cada endFrame)
 
   constructor(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { antialias: false, depth: true, alpha: false, premultipliedAlpha: false })
@@ -192,6 +193,7 @@ export class Renderer {
 
   endFrame() {
     this.flush()
+    this.shake = 0
   }
 
   d3dStart() {
@@ -220,6 +222,10 @@ export class Renderer {
   setProjection(fx: number, fy: number, fz: number, tx: number, ty: number, tz: number, ux: number, uy: number, uz: number) {
     this.flush()
     const gl = this.gl
+    if (this.shake > 0.05) {
+      const sx = (Math.random() * 2 - 1) * this.shake, sy = (Math.random() * 2 - 1) * this.shake
+      fx += sx; tx += sx; fy += sy; ty += sy
+    }
     let zx = tx - fx, zy = ty - fy, zz = tz - fz
     let l = Math.hypot(zx, zy, zz)
     zx /= l; zy /= l; zz /= l

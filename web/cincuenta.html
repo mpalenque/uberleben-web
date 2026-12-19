@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Überleben x50</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas#game {
+    image-rendering: pixelated; image-rendering: crisp-edges;
+    background: #000; display: block;
+  }
+  #boot {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; font: bold 18px "Fixedsys", "Courier New", monospace; cursor: pointer; text-align: center;
+    background: #000; user-select: none;
+  }
+  #boot h1 { font-size: 28px; margin: 0 0 18px; color: #fc6; }
+  #boot small { margin-top: 14px; font-size: 13px; color: #aaa; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="640" height="480"></canvas></div>
+<div id="boot">
+  <h1>ÜBERLEBEN x50</h1>
+  <div id="bootmsg">Cargando…</div>
+  <small>Los 50 se mueven juntos con las flechas<br>Enter o Esc reinicia · B sangre on/off</small>
+</div>
+<script type="module" src="/src/cincuenta/cincuenta-main.ts"></script>
+</body>
+</html>

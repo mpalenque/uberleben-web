@@ -10,6 +10,7 @@ import { Holes, Tinyhole, Coin, Air, Ring, Blood, Fadein, Player, Camera, start,
 import { net, connectedClients, sendTo, joinUrl, MAX_PLAYERS, type Client } from './net'
 import { playerColor, hsl } from './colors'
 import QRCode from 'qrcode'
+import { celebrate } from '../fx'
 
 // ------------------------------------------------------------------ configuracion
 export const L = {
@@ -319,6 +320,7 @@ export class LPlayer extends Player {
           this.win = 1
           G.speeds = 5
           this.image_speed = 0.3 + random(0.5)
+          celebrate(this, this.color)
         }
         if ((crossed(o.zprev, o.z, this.z) || (o.z > this.z - 10 && o.z < this.z + 10)) && this.dead === 0) {
           this.fall = 0

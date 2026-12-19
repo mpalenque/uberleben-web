@@ -1,5 +1,5 @@
 // Musica de la version online: un reproductor MIDI chiptune (Web Audio, sin samples).
-// - Por defecto suena un tema original compuesto para el juego.
+// - Por defecto suena public/music/manuel.mid (si falla, un tema original compuesto en codigo).
 // - El que crea la sala puede cargar un archivo .mid y se reproduce en todas las PCs de la sala.
 import { audioContext } from '../audio'
 
@@ -277,6 +277,7 @@ function schedule() {
 }
 
 export function playSong(s: Song | null) {
+  defaultToken++
   const ctx = audioContext()
   if (!ctx) return
   setup(ctx)
@@ -288,8 +289,33 @@ export function playSong(s: Song | null) {
   if (!timer) timer = window.setInterval(schedule, 50)
 }
 
+// Tema por defecto: public/music/manuel.mid (cada PC lo baja del sitio, no viaja por la red).
+// Si no se puede cargar, suena el tema original compuesto en codigo.
+const DEFAULT_MIDI = 'music/manuel.mid'
+let defaultSong: Promise<Song> | null = null
+let defaultToken = 0
+
+function loadDefault(): Promise<Song> {
+  if (!defaultSong)
+    defaultSong = fetch(DEFAULT_MIDI)
+      .then((r) => {
+        if (!r.ok) throw new Error('HTTP ' + r.status)
+        return r.arrayBuffer()
+      })
+      .then((buf) => parseMidi(buf, 'Manuel'))
+      .catch((e) => {
+        console.warn('No se pudo cargar', DEFAULT_MIDI, e)
+        return originalSong()
+      })
+  return defaultSong
+}
+
 export function playOriginal() {
-  playSong(originalSong())
+  const token = ++defaultToken
+  loadDefault().then((s) => {
+    // si mientras cargaba ya se eligio otro tema, no pisarlo
+    if (token === defaultToken) playSong(s)
+  })
 }
 
 export function toggleMute(): boolean {

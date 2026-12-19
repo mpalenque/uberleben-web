@@ -12,6 +12,7 @@ import { vk, ord, keyboard_check, joystick_xpos, joystick_ypos } from '../input'
 import { Coin, Air, Blood, Fadein, Camera, type Dir } from '../objects'
 import { LHoles, LTinyhole, LPlayer, Confetti, L, HOLE_SETS, FRAME_SETS } from '../locura/lobjects'
 import { playerColor, hsl } from '../locura/colors'
+import { celebrate } from '../fx'
 
 export const MAX_PLAYERS = 100
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)]
@@ -450,7 +451,10 @@ export class RemotePlayer extends Inst {
     this.y = big ? b.y : a.y + (b.y - a.y) * k
     this.z = Math.abs(b.z - a.z) > 200 ? b.z : a.z + (b.z - a.z) * k
     const cur = k < 0.5 ? a : b
+    const prev = this.sprite
     this.sprite = sprites[PSPR[cur.s]] || spr('spr_guy')
+    // otro jugador abrio el paracaidas: fiesta tambien en tu pantalla
+    if (this.sprite !== prev && this.sprite === spr('spr_parachute') && (cur.fl & FL_DEAD) === 0) celebrate(this, this.color)
     this.frame = cur.f
     this.fl = cur.fl
     this.alive = (cur.fl & FL_DEAD) === 0

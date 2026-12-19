@@ -49,6 +49,11 @@ export function audioContext(): AudioContext | null {
   return ctx
 }
 
+/** Salida general (respeta el volumen global): la usan los efectos sintetizados de fx.ts. */
+export function audioOut(): AudioNode | null {
+  return master
+}
+
 export function resumeAudio() {
   if (ctx && ctx.state !== 'running') ctx.resume()
 }
@@ -56,6 +61,7 @@ export function resumeAudio() {
 function start(name: string, loop: boolean) {
   const s = snds[name]
   if (!ctx || !master || !s || !s.buffer) return
+  if (!loop && s.playing.length >= 4) return
   const src = ctx.createBufferSource()
   src.buffer = s.buffer
   src.loop = loop

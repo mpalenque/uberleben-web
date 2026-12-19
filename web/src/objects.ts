@@ -12,6 +12,7 @@ import {
 } from './gm'
 import { sound_play, sound_loop, sound_stop, sound_stop_all, sound_volume, sound_global_volume } from './audio'
 import * as input from './input'
+import { celebrate } from './fx'
 import { vk, ord, keyboard_check, keyboard_check_pressed, joystick_xpos, joystick_ypos, mouse, window_mouse_set } from './input'
 
 // ------------------------------------------------------------------ guardado (loc.dat -> localStorage)
@@ -415,6 +416,7 @@ export class Player extends Inst {
           this.win = 1
           G.speeds = 5
           this.image_speed = 0.3 + random(0.5)
+          celebrate(this, this.color)
         }
         if ((o.z === -240 || (o.z > this.z - 10 && o.z < this.z + 10)) && this.dead === 0) {
           this.fall = 0
@@ -517,6 +519,12 @@ export class Camera extends Inst {
     this.alarm[0] = this.time
     this.alarm[1] = 20
     G.speeds = 20
+    this.spawnPlayers()
+    input.mouse.wantLock = instancesOf<Player>(Player).some((p) => p.joystick === 2)
+  }
+
+  /** Crea los jugadores (la version de 50 jugadores lo reemplaza). */
+  spawnPlayers() {
     for (let k = 0; k < Math.max(1, Math.min(7, G.players)); k++) {
       const pl = instance_create(130 + 10 * k, 120, Player)
       if (k > 0) {
@@ -527,7 +535,6 @@ export class Camera extends Inst {
       this.colors[k] = pl.color
       if (k === 0) this.color = pl.color
     }
-    input.mouse.wantLock = instancesOf<Player>(Player).some((p) => p.joystick === 2)
   }
 
   roomEnd() {

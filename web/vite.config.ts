@@ -10,6 +10,7 @@ export default defineConfig({
         locura: resolve(__dirname, 'locura.html'),
         control: resolve(__dirname, 'control.html'),
         online: resolve(__dirname, 'online.html'),
+        cincuenta: resolve(__dirname, 'cincuenta.html'),
       },
     },
   },

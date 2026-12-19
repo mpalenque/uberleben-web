@@ -227,7 +227,7 @@ function setupChat() {
 
 // ------------------------------------------------------------------ musica
 // El creador de la sala carga sus MIDIs (quedan guardados en su navegador) y se mandan a todos.
-// En cada ronda suena un tema distinto al azar; si no hay MIDIs suena el tema original.
+// En cada ronda suena un tema distinto al azar; si no hay MIDIs suena manuel.mid (public/music).
 const MUTE_KEY = 'uberleben.online.mute'
 const playlist: (Song | null)[] = []
 let wantMu = -1
