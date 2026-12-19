@@ -5,6 +5,17 @@ Por ahora está portado el nivel 1 (**Snow**), con el arte, los sonidos y la ló
 
 **Jugar:** https://mpalenque.github.io/uberleben-web/
 
+## Versión ONLINE (cada uno desde su PC, hasta 100 por sala)
+**Crear sala:** https://mpalenque.github.io/uberleben-web/online.html
+
+1. Entrá, poné tu nombre y tocá **CREAR SALA**. Arriba aparece el link de la sala (`online.html?r=CODIGO`) con el botón **Copiar link**.
+2. Pasale el link a quien quieras: entra, pone su nombre y juega en su propia pantalla. Se puede sumar en cualquier momento (aparece con 2 s de invulnerabilidad).
+3. Flechas o WASD (o joystick). Si te chocás mirás a los demás hasta la próxima ronda; las rondas se reinician solas.
+4. El que crea la sala elige Nivel (LOCURA / Snow original), Peleas, Sangre, Largo de cueva y Giro (se aplican en la ronda siguiente) y puede forzar **Nueva ronda**.
+
+El que crea la sala tiene que dejar la pestaña abierta: su navegador es el "servidor" (WebRTC con PeerJS, sin servidor propio). Cada PC simula su propio jugador con la física original y recibe el mundo (huecos, anillos, velocidad, giro, eventos) del creador 40 veces por segundo.
+Prueba de carga: `online.html?bots=97`.
+
 ## Versión LOCURA (hasta 100 jugadores con el celular)
 **Pantalla grande:** https://mpalenque.github.io/uberleben-web/locura.html
 

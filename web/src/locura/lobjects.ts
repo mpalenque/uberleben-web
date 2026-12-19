@@ -85,8 +85,8 @@ export function addTestBots(n: number) {
   }
 }
 
-const HOLE_SETS = ['spr_holes', 'spr_holes', 'spr_holes', 'spr_jhole', 'spr_dhole', 'spr_lhole', 'spr_sandhole', 'spr_chole']
-const FRAME_SETS = ['spr_sframe', 'spr_jframe', 'spr_dframe', 'spr_lframe', 'spr_sandyframe', 'spr_cframe']
+export const HOLE_SETS = ['spr_holes', 'spr_holes', 'spr_holes', 'spr_jhole', 'spr_dhole', 'spr_lhole', 'spr_sandhole', 'spr_chole']
+export const FRAME_SETS = ['spr_sframe', 'spr_jframe', 'spr_dframe', 'spr_lframe', 'spr_sandyframe', 'spr_cframe']
 const FRAME_NAMES = new Set(FRAME_SETS)
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)]
 
@@ -170,7 +170,7 @@ export class LHoles extends Holes {
     this.tint = c_white
   }
 
-  private update() {
+  update() {
     if (this.mode === 1) this.rot += this.rotSpeed
     if (this.mode === 2) this.scale = 1.15 + this.amp * Math.sin(this.t * 0.08 + this.phase)
     if (this.mode === 3) {

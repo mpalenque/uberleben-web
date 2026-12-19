@@ -45,3 +45,10 @@
 - Colisiones por "cruce de plano" (no por `z == -240`) para que TURBO/CÁMARA LENTA no salteen huecos.
 - Refactor mínimo y neutro del original: `Player.inputDir()`, `isA` con `instanceof`, `pointHit` en colisiones, escala de texto, `R.fov`.
 - Probado: host + 3 celulares headless conectados por PeerJS, joystick moviendo al jugador, evento GIGANTES, 100 bots a 40 pasos/s sin caídas.
+
+## 2026-12-19 — Versión ONLINE (cada uno desde su PC)
+- `web/online.html` + `src/online/` (`onet.ts` red PeerJS host/cliente, `world.ts` director y vista, `online-main.ts` UI y bucles).
+- El creador de la sala corre el `Director` (alarmas del original: huecos, marcos, anillos, aterrizaje; giro; eventos LOCURA; rondas y resultados) y manda un tick JSON por paso (40/s) + estado binario de jugadores (Int16, cada 2 o 4 ticks).
+- Cada PC (incluido el creador) aplica los mismos ticks y simula su propio jugador con `LPlayer` (choques precisos locales, anillos, paracaídas); los demás se dibujan interpolados (110 ms). Golpes entre PCs y anillos tomados se arbitran por el creador.
+- Entrar tarde: el creador manda el estado completo (huecos con z/giro/escala, anillos, ronda); invulnerable 80 pasos.
+- Probado headless: host + 2 clientes + uno que entra a mitad de ronda; golpe entre PCs; 99 jugadores (97 bots) con host y cliente a 40 ticks/s.

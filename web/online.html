@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Überleben ONLINE — salas de hasta 100 jugadores</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #fff;
+    font: 14px "Fixedsys", "Courier New", monospace; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 6px 10px; background: #111; border-bottom: 2px solid #0080c0; z-index: 5; }
+  #bar[hidden] { display: none; }
+  #bar b { color: #6cf; }
+  #link { width: 340px; max-width: 45vw; background: #000; color: #ff0; border: 1px solid #555; padding: 4px; font: inherit; }
+  button, select { font: inherit; background: #222; color: #fff; border: 1px solid #666; padding: 4px 8px; cursor: pointer; }
+  button:hover { background: #333; }
+  #copy { background: #0a6; border-color: #0c8; font-weight: bold; }
+  #hostopts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #hostopts[hidden] { display: none; }
+  #hostopts label { color: #aaa; }
+  #count, #you { font-weight: bold; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  body.withbar #wrap { top: var(--bar, 44px); }
+  canvas#game { image-rendering: pixelated; image-rendering: crisp-edges; background: #000; display: block; outline: none; }
+  #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #fff url('assets/backgrounds/background1.png') center / cover no-repeat; color: #000; z-index: 10; text-align: center; }
+  #menu[hidden] { display: none; }
+  #menu .box { background: rgba(255,255,255,.92); border: 3px solid #0080c0; padding: 24px 30px; max-width: 460px; }
+  #menu h1 { margin: 0 0 4px; font-size: 34px; color: #0080c0; letter-spacing: 2px; }
+  #menu h2 { margin: 0 0 18px; font-size: 15px; font-weight: normal; color: #333; }
+  #menu input { font: inherit; font-size: 20px; padding: 8px; width: 240px; text-align: center; border: 2px solid #0080c0; }
+  #menu button { margin-top: 14px; font-size: 20px; padding: 10px 26px; background: #0080c0; border: 0; color: #fff; font-weight: bold; }
+  #menu button:disabled { background: #888; cursor: default; }
+  #msg { margin-top: 12px; min-height: 20px; color: #a00; }
+  #menu .help { margin-top: 16px; font-size: 12px; color: #444; line-height: 1.5; }
+  #closed { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; z-index: 20; font-size: 20px; text-align: center; }
+  #closed[hidden] { display: none; }
+  #closed a { color: #6cf; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div id="bar" hidden>
+  <span>Sala: compartí este link →</span>
+  <input id="link" readonly>
+  <button id="copy">Copiar link</button>
+  <span id="count">1/100 jugadores</span>
+  <span>Vos: <span id="you"></span></span>
+  <div id="hostopts" hidden>
+    <label>Nivel <select id="o-level"><option value="1">LOCURA</option><option value="0">Snow (original)</option></select></label>
+    <label>Peleas <select id="o-fight"><option value="1">ON</option><option value="0">Off</option></select></label>
+    <label>Sangre <select id="o-blood"><option value="0">Off</option><option value="1">ON</option></select></label>
+    <label>Cueva <select id="o-len"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option><option value="3">Ridiculous</option><option value="4">Endless</option></select></label>
+    <label>Giro <select id="o-spin"><option value="0">Off</option><option value="1">Static</option><option value="2">Constant</option><option value="4">Random</option><option value="5">Spastic</option></select></label>
+    <button id="o-new">Nueva ronda</button>
+  </div>
+</div>
+<div id="wrap"><canvas id="game" width="640" height="480" tabindex="0"></canvas></div>
+<div id="menu">
+  <div class="box">
+    <h1>ÜBERLEBEN ONLINE</h1>
+    <h2 id="title2">Cargando…</h2>
+    <input id="name" maxlength="10" placeholder="Tu nombre" autocomplete="off" spellcheck="false">
+    <br><button id="go" disabled>…</button>
+    <div id="msg"></div>
+    <div class="help">
+      Cada uno juega desde su compu. Flechas o WASD (o joystick).<br>
+      Caé por la cueva sin chocar las paredes y juntá anillos.<br>
+      Podés sumarte en cualquier momento con el link de la sala.
+    </div>
+  </div>
+</div>
+<div id="closed" hidden><p></p><a href="online.html">Crear una sala nueva</a></div>
+<script type="module" src="/src/online/online-main.ts"></script>
+</body>
+</html>

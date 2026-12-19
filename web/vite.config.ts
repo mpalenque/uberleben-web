@@ -9,6 +9,7 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         locura: resolve(__dirname, 'locura.html'),
         control: resolve(__dirname, 'control.html'),
+        online: resolve(__dirname, 'online.html'),
       },
     },
   },
