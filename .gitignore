@@ -1,0 +1,6 @@
+referencia/*.mp4
+referencia/*.webm
+extracted/
+web/node_modules/
+web/dist/
+__pycache__/
