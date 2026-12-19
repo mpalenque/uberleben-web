@@ -13,6 +13,9 @@ Por ahora está portado el nivel 1 (**Snow**), con el arte, los sonidos y la ló
 3. Flechas o WASD (o joystick). Si te chocás mirás a los demás hasta la próxima ronda; las rondas se reinician solas.
 4. El que crea la sala elige Nivel (LOCURA / Snow original), Peleas, Sangre, Largo de cueva y Giro (se aplican en la ronda siguiente) y puede forzar **Nueva ronda**.
 
+5. **Chat de los que perdieron:** cuando te chocás (o mientras esperás la ronda) aparece el chat abajo a la izquierda: Enter o T para escribir. Los que siguen vivos no lo ven mientras juegan.
+6. **Música:** suena un tema chiptune original ("Caída Libre"). El que crea la sala puede **Cargar MIDI…** (un `.mid` propio, hasta 400 KB) y se escucha en todas las PCs de la sala; **Tema original** vuelve al de siempre. Cada uno puede apagarla con el botón o la tecla M.
+
 El que crea la sala tiene que dejar la pestaña abierta: su navegador es el "servidor" (WebRTC con PeerJS, sin servidor propio). Cada PC simula su propio jugador con la física original y recibe el mundo (huecos, anillos, velocidad, giro, eventos) del creador 40 veces por segundo.
 Prueba de carga: `online.html?bots=97`.
 
@@ -23,7 +26,7 @@ Prueba de carga: `online.html?bots=97`.
 2. Cada jugador escanea el QR (o entra a `control.html` y escribe el código) y usa el celular como joystick.
 3. En la pantalla grande: flechas y Enter → **JUGAR**. Enter reinicia y Esc vuelve a la sala.
 
-Nivel **LOCURA**: mezcla las cuevas de los 6 niveles, los huecos giran, laten o se deslizan, la niebla es arcoíris y hay eventos sorpresa (TURBO, CÁMARA LENTA, GIRO LOCO, ESPEJO, LLUVIA DE ANILLOS, APAGÓN, GIGANTES, ENANOS, CUEVA VIVA, FIESTA). También se puede jugar el nivel Snow original con 100 jugadores.
+Nivel **LOCURA**: mezcla las cuevas de los 6 niveles, los huecos giran, laten o se deslizan, la niebla es arcoíris y hay eventos sorpresa (CÁMARA LENTA, GIRO LOCO, ESPEJO, LLUVIA DE ANILLOS, APAGÓN, GIGANTES, ENANOS, CUEVA VIVA, FIESTA). También se puede jugar el nivel Snow original con 100 jugadores.
 La conexión usa WebRTC con el servidor público gratuito de PeerJS para emparejar celulares y pantalla.
 Para probar sin celulares: `locura.html?bots=20`.
 

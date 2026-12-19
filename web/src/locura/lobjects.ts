@@ -376,11 +376,6 @@ interface Ev {
 
 const EVENTS: Ev[] = [
   {
-    name: 'TURBO!', dur: 140,
-    start: () => { if (G.speeds === 20) G.speeds = 30 },
-    end: () => { if (G.speeds === 30) G.speeds = 20 },
-  },
-  {
     name: 'CAMARA LENTA', dur: 170,
     start: () => { if (G.speeds === 20) G.speeds = 10 },
     end: () => { if (G.speeds === 10) G.speeds = 20 },

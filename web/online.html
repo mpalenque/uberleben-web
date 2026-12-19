@@ -34,6 +34,14 @@
   #menu button:disabled { background: #888; cursor: default; }
   #msg { margin-top: 12px; min-height: 20px; color: #a00; }
   #menu .help { margin-top: 16px; font-size: 12px; color: #444; line-height: 1.5; }
+  #chat { position: fixed; left: 10px; bottom: 10px; width: 320px; max-width: 45vw; z-index: 6;
+    background: rgba(0,0,0,.72); border: 2px solid #c06; padding: 6px; }
+  #chat[hidden] { display: none; }
+  #chat .t { color: #f8a; font-weight: bold; margin-bottom: 4px; }
+  #chatlog { height: 150px; overflow-y: auto; font-size: 13px; line-height: 1.35; word-wrap: break-word; }
+  #chatin { width: 100%; box-sizing: border-box; margin-top: 4px; background: #111; color: #fff; border: 1px solid #c06;
+    padding: 5px; font: inherit; }
+  #musicname { color: #fc6; }
   #closed { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: flex; flex-direction: column;
     align-items: center; justify-content: center; z-index: 20; font-size: 20px; text-align: center; }
   #closed[hidden] { display: none; }
@@ -47,6 +55,7 @@
   <button id="copy">Copiar link</button>
   <span id="count">1/100 jugadores</span>
   <span>Vos: <span id="you"></span></span>
+  <button id="mute" title="Tecla M">Musica: ON</button> <span id="musicname"></span>
   <div id="hostopts" hidden>
     <label>Nivel <select id="o-level"><option value="1">LOCURA</option><option value="0">Snow (original)</option></select></label>
     <label>Peleas <select id="o-fight"><option value="1">ON</option><option value="0">Off</option></select></label>
@@ -54,6 +63,9 @@
     <label>Cueva <select id="o-len"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option><option value="3">Ridiculous</option><option value="4">Endless</option></select></label>
     <label>Giro <select id="o-spin"><option value="0">Off</option><option value="1">Static</option><option value="2">Constant</option><option value="4">Random</option><option value="5">Spastic</option></select></label>
     <button id="o-new">Nueva ronda</button>
+    <button id="o-midi" title="Se escucha en todas las PCs de la sala">Cargar MIDI…</button>
+    <button id="o-orig">Tema original</button>
+    <input id="midifile" type="file" accept=".mid,.midi,audio/midi" hidden>
   </div>
 </div>
 <div id="wrap"><canvas id="game" width="640" height="480" tabindex="0"></canvas></div>
@@ -70,6 +82,11 @@
       Podés sumarte en cualquier momento con el link de la sala.
     </div>
   </div>
+</div>
+<div id="chat" hidden>
+  <div class="t">Chat de los que perdieron</div>
+  <div id="chatlog"></div>
+  <input id="chatin" maxlength="100" placeholder="Enter para escribir…" autocomplete="off">
 </div>
 <div id="closed" hidden><p></p><a href="online.html">Crear una sala nueva</a></div>
 <script type="module" src="/src/online/online-main.ts"></script>

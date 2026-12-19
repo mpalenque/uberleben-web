@@ -44,6 +44,11 @@ export async function initAudio(onProgress: (done: number, total: number) => voi
   )
 }
 
+/** AudioContext compartido (lo usa la musica de la version online). */
+export function audioContext(): AudioContext | null {
+  return ctx
+}
+
 export function resumeAudio() {
   if (ctx && ctx.state !== 'running') ctx.resume()
 }

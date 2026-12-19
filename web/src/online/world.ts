@@ -493,11 +493,11 @@ export class Hud extends Inst {
       R.drawText(322, 182, W.results, c_black, c_black, c_black, c_black, 1)
       R.drawText(320, 180, W.results, hsl(h, 1, 0.65), hsl(h, 1, 0.65), hsl(h + 90, 1, 0.5), hsl(h + 90, 1, 0.5), 1)
       R.setFont('font0')
-      this.shadow(320, 230, 'Nueva ronda en un momento...' + (W.isHost ? '#(Enter: empezar ya)' : ''), c_white)
+      this.shadow(320, 230, 'Nueva ronda en un momento...', c_white)
     } else if (!me) {
       this.shadow(320, 440, 'Entrando a la sala...', c_white)
     } else if (me.dead !== 0 && me.sprite !== spr('spr_land')) {
-      this.shadow(320, 440, 'Te diste un golpe! Mira a los demas hasta la proxima ronda', c_white)
+      this.shadow(320, 440, 'Te diste un golpe! Mira a los demas o chatea (Enter)', c_white)
     } else if (me.invuln > 0) {
       this.shadow(320, 440, 'Apareciste! Esquiva las paredes (flechas o WASD)', c_white)
     }
@@ -705,7 +705,6 @@ interface Ev {
 }
 
 const EVENTS: Ev[] = [
-  { name: 'TURBO!', dur: 140, start: (d) => { if (d.speeds === 20) d.speeds = 30 }, end: (d) => { if (d.speeds === 30) d.speeds = 20 } },
   { name: 'CAMARA LENTA', dur: 170, start: (d) => { if (d.speeds === 20) d.speeds = 10 }, end: (d) => { if (d.speeds === 10) d.speeds = 20 } },
   { name: 'GIRO LOCO!', dur: 200, start: (d) => { d.spinOverride = (random(1) < 0.5 ? -1 : 1) * (2.5 + random(1.5)) }, end: (d) => { d.spinOverride = 0 } },
   { name: 'ESPEJO!', dur: 240, start: (d) => { d.mirror = 180 }, end: (d) => { d.mirror = 0 } },

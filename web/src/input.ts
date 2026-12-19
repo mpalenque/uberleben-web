@@ -18,6 +18,8 @@ function norm(code: string): string {
 
 export function initInput(canvas: HTMLCanvasElement) {
   window.addEventListener('keydown', (e) => {
+    const tag = (e.target as HTMLElement | null)?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return // escribiendo (chat, nombre)
     if (BLOCK.has(e.code)) e.preventDefault()
     const c = norm(e.code)
     if (e.repeat) return

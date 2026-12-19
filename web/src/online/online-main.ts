@@ -10,6 +10,7 @@ import { L } from '../locura/lobjects'
 import { cssColor, playerColor } from '../locura/colors'
 import { Host, Client, cleanCode, cleanName, roomUrl } from './onet'
 import { W, Director, applyTick, applySync, applyPlayers, type Tick, type Sync, type Report } from './world'
+import { music, playOriginal, playSong, parseMidi, toggleMute, toB64, fromB64 } from './music'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = $<HTMLCanvasElement>('game')
@@ -24,6 +25,11 @@ const countEl = $<HTMLSpanElement>('count')
 const hostOpts = $<HTMLDivElement>('hostopts')
 const closedEl = $<HTMLDivElement>('closed')
 const youEl = $<HTMLSpanElement>('you')
+const chatEl = $<HTMLDivElement>('chat')
+const chatLog = $<HTMLDivElement>('chatlog')
+const chatIn = $<HTMLInputElement>('chatin')
+const musicEl = $<HTMLSpanElement>('musicname')
+const muteBtn = $<HTMLButtonElement>('mute')
 
 const params = new URLSearchParams(location.search)
 const joinCode = cleanCode(params.get('r') || '')
@@ -92,6 +98,7 @@ function runClient() {
   let acc = 0
   let last = performance.now()
   let n = 0
+  let lastCatch = 0
   const one = () => {
     const t = queue.shift()!
     lastN = t.n
@@ -114,12 +121,92 @@ function runClient() {
       acc -= TICK_MS
     }
     // si se acumulo retraso, ponerse al dia de a poco
-    let extra = 0
-    while (queue.length > 6 && extra < 4) {
+    // (de a un paso extra cada 100 ms, para que no se sienta que el juego se acelera)
+    if (queue.length > 10 && now - lastCatch > 100) {
+      lastCatch = now
       one()
-      extra++
     }
   }, 4)
+}
+
+// ------------------------------------------------------------------ chat de los que perdieron
+/** Estas afuera de la ronda: te chocaste, aterrizaste, o estas esperando la proxima. */
+function isOut(): boolean {
+  return !W.me || W.me.dead !== 0 || W.alive === 0
+}
+
+function addChat(slot: number, name: string, text: string) {
+  const line = document.createElement('div')
+  const who = document.createElement('b')
+  who.textContent = (name || '#' + (slot + 1)) + ': '
+  who.style.color = cssColor(playerColor(slot))
+  line.appendChild(who)
+  line.appendChild(document.createTextNode(text))
+  chatLog.appendChild(line)
+  while (chatLog.childElementCount > 40) chatLog.firstElementChild!.remove()
+  chatLog.scrollTop = chatLog.scrollHeight
+}
+
+export function cleanChat(s: any): string {
+  return String(s || '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .trim()
+    .slice(0, 100)
+}
+
+function setupChat() {
+  setInterval(() => {
+    const out = isOut()
+    if (out !== !chatEl.hidden) {
+      chatEl.hidden = !out
+      if (!out && document.activeElement === chatIn) {
+        chatIn.blur()
+        canvas.focus()
+      }
+    }
+  }, 150)
+  chatIn.onkeydown = (e) => {
+    e.stopPropagation()
+    if (e.key === 'Enter') {
+      const t = cleanChat(chatIn.value)
+      chatIn.value = ''
+      if (t) W.send({ t: 'chat', s: t })
+    } else if (e.key === 'Escape') {
+      chatIn.blur()
+      canvas.focus()
+    }
+  }
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target as HTMLElement)?.tagName
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+    if ((e.code === 'Enter' || e.code === 'KeyT') && !chatEl.hidden) {
+      e.preventDefault()
+      chatIn.focus()
+    }
+    if (e.code === 'KeyM') muteBtn.click()
+  })
+}
+
+// ------------------------------------------------------------------ musica
+let currentMidi: { b: string; n: string } | null = null
+
+function setupMusic() {
+  music.onChange = () => (musicEl.textContent = music.name || 'sin musica')
+  muteBtn.onclick = () => {
+    const m = toggleMute()
+    muteBtn.textContent = m ? 'Musica: OFF' : 'Musica: ON'
+    muteBtn.blur()
+  }
+  playOriginal()
+}
+
+function playMidiB64(b: string, n: string) {
+  try {
+    playSong(parseMidi(fromB64(b), n))
+  } catch (e: any) {
+    W.status = 'No se pudo leer el MIDI: ' + (e?.message || e)
+    playOriginal()
+  }
 }
 
 // ------------------------------------------------------------------ UI
@@ -196,6 +283,7 @@ async function createRoom(r: Renderer) {
       dir.addPlayer(slot, name)
       sendNames()
       host.send(slot, JSON.stringify(dir.makeSync()))
+      if (currentMidi) host.send(slot, JSON.stringify({ t: 'music', ...currentMidi }))
     },
     onLeave(slot) {
       dir.removePlayer(slot)
@@ -217,7 +305,20 @@ async function createRoom(r: Renderer) {
       if (v === W.slot) W.me?.receiveHit(hit.dir, hit.pow)
       else host.send(v, JSON.stringify(hit))
     } else if (m.t === 'resync') host.send(slot, JSON.stringify(dir.makeSync()))
+    else if (m.t === 'chat') {
+      // solo pueden escribir los que estan afuera de la ronda
+      const p = dir.players.get(slot)
+      const text = cleanChat(m.s)
+      const now = performance.now()
+      if (!p || !text || (p.alive && p.round === dir.round && dir.deadT === 0)) return
+      if (now - (lastChat.get(slot) || 0) < 600) return
+      lastChat.set(slot, now)
+      const out = { t: 'chat', slot, n: p.name, s: text }
+      host.broadcast(JSON.stringify(out))
+      addChat(slot, p.name, text)
+    }
   }
+  const lastChat = new Map<number, number>()
 
   msg.textContent = 'Creando sala…'
   let code: string
@@ -238,13 +339,11 @@ async function createRoom(r: Renderer) {
   startPlaying(r)
   showBar(code, true)
   setupHostOptions(dir)
+  setupHostMusic(host)
   ;(window as any).__online = { W, dir, host, G, game, L }
   const bots = Math.min(99, Number(params.get('bots') || 0))
   if (bots > 0) addBots(dir, bots)
   runHost(host, dir)
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'Enter' && W.alive === 0 && W.results) dir.forceNewRound()
-  })
 }
 
 /** ?bots=N (solo para pruebas de carga): jugadores falsos que se mueven al azar. */
@@ -266,6 +365,40 @@ function addBots(dir: Director, n: number) {
       dir.onReport(b.slot, { t: 'p', r: dir.round, x: b.x, y: b.y, z: -240, s: 0, f: 0, fl: 2, st: 0 })
     }
   }, 50)
+}
+
+function setupHostMusic(host: Host) {
+  const file = $<HTMLInputElement>('midifile')
+  $<HTMLButtonElement>('o-midi').onclick = (e) => {
+    ;(e.target as HTMLElement).blur()
+    file.click()
+  }
+  file.onchange = async () => {
+    const f = file.files?.[0]
+    file.value = ''
+    if (!f) return
+    if (f.size > 400 * 1024) {
+      W.status = 'El MIDI es muy grande (maximo 400 KB)'
+      return
+    }
+    const buf = await f.arrayBuffer()
+    const n = f.name.replace(/\.midi?$/i, '').slice(0, 40)
+    try {
+      playSong(parseMidi(buf, n))
+    } catch (e: any) {
+      W.status = 'No se pudo leer el MIDI: ' + (e?.message || e)
+      return
+    }
+    W.status = ''
+    currentMidi = { b: toB64(buf), n }
+    host.broadcast(JSON.stringify({ t: 'music', ...currentMidi }))
+  }
+  $<HTMLButtonElement>('o-orig').onclick = (e) => {
+    ;(e.target as HTMLElement).blur()
+    currentMidi = null
+    playOriginal()
+    host.broadcast(JSON.stringify({ t: 'music', b: '', n: '' }))
+  }
 }
 
 function setupHostOptions(dir: Director) {
@@ -332,6 +465,11 @@ async function joinRoom(r: Renderer, code: string) {
       } else if (m.t === 'names') {
         W.names = new Map(m.l)
         setCount(m.l.length)
+      } else if (m.t === 'chat') {
+        addChat(Number(m.slot) || 0, cleanChat(m.n), cleanChat(m.s))
+      } else if (m.t === 'music') {
+        if (m.b) playMidiB64(String(m.b), cleanChat(m.n))
+        else playOriginal()
       } else if (m.t === 'hit') {
         W.me?.receiveHit(Number(m.dir) || 0, Number(m.pow) || 0)
       }
@@ -363,6 +501,8 @@ function startPlaying(_r: Renderer) {
   resumeAudio()
   sound_global_volume(1)
   startGame()
+  setupMusic()
+  setupChat()
   canvas.focus()
 }
 

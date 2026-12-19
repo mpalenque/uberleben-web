@@ -52,3 +52,9 @@
 - Cada PC (incluido el creador) aplica los mismos ticks y simula su propio jugador con `LPlayer` (choques precisos locales, anillos, paracaídas); los demás se dibujan interpolados (110 ms). Golpes entre PCs y anillos tomados se arbitran por el creador.
 - Entrar tarde: el creador manda el estado completo (huecos con z/giro/escala, anillos, ronda); invulnerable 80 pasos.
 - Probado headless: host + 2 clientes + uno que entra a mitad de ronda; golpe entre PCs; 99 jugadores (97 bots) con host y cliente a 40 ticks/s.
+
+## 2026-12-19 — Chat, música y LOCURA sin TURBO
+- Chat de los que perdieron en `online.html` (solo escriben/ven los que están afuera de la ronda; el host valida y limita 1 mensaje cada 0,6 s).
+- `src/online/music.ts`: lector de MIDI (formato 0/1, mapa de tempo) + sintetizador chiptune (pulso, triángulo, ruido para batería) y un tema original. El host puede cargar un `.mid` que se manda por la sala.
+- Se sacó el evento TURBO (subía la velocidad a 30) en LOCURA (`locura.html` y online); el cliente online se pone al día de a 1 paso cada 100 ms para que no se sienta acelerado.
+- `input.ts` ignora teclas cuando se escribe en un campo de texto.
