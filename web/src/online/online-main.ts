@@ -10,7 +10,7 @@ import { L } from '../locura/lobjects'
 import { cssColor, playerColor } from '../locura/colors'
 import { Host, Client, cleanCode, cleanName, roomUrl } from './onet'
 import { W, Director, applyTick, applySync, applyPlayers, type Tick, type Sync, type Report } from './world'
-import { music, playOriginal, playSong, parseMidi, toggleMute, toB64, fromB64 } from './music'
+import { music, playOriginal, playSong, parseMidi, toggleMute, isMuted, toB64, fromB64, type Song } from './music'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = $<HTMLCanvasElement>('game')
@@ -30,6 +30,7 @@ const chatLog = $<HTMLDivElement>('chatlog')
 const chatIn = $<HTMLInputElement>('chatin')
 const musicEl = $<HTMLSpanElement>('musicname')
 const muteBtn = $<HTMLButtonElement>('mute')
+const rankEl = $<HTMLDivElement>('rank')
 
 const params = new URLSearchParams(location.search)
 const joinCode = cleanCode(params.get('r') || '')
@@ -69,6 +70,10 @@ function runHost(host: Host, dir: Director) {
     step()
     n++
     if (n % reportEvery === 0) sendReport()
+    if (n % 20 === 0) {
+      W.board = dir.scoreBoard()
+      host.broadcast(JSON.stringify({ t: 'board', l: W.board }))
+    }
     const pEvery = dir.players.size > 25 ? 4 : 2
     if (n % pEvery === 0) {
       const buf = dir.packPlayers()
@@ -154,6 +159,39 @@ export function cleanChat(s: any): string {
     .slice(0, 100)
 }
 
+function setupRank() {
+  setInterval(() => {
+    const b = W.board
+    if (!b.length) {
+      rankEl.hidden = true
+      return
+    }
+    rankEl.hidden = false
+    const rows = b.slice(0, 10)
+    const mine = b.findIndex(([slot]) => slot === W.slot)
+    const frag = document.createDocumentFragment()
+    const title = document.createElement('div')
+    title.className = 't'
+    title.textContent = 'RANKING (' + b.length + ')'
+    frag.appendChild(title)
+    const row = (i: number) => {
+      const [slot, pts] = b[i]
+      const d = document.createElement('div')
+      if (slot === W.slot) d.className = 'me'
+      const nm = document.createElement('span')
+      nm.textContent = i + 1 + '. ' + (W.names.get(slot) || '#' + (slot + 1))
+      nm.style.color = cssColor(playerColor(slot))
+      const pt = document.createElement('span')
+      pt.textContent = String(pts)
+      d.append(nm, pt)
+      frag.appendChild(d)
+    }
+    rows.forEach((_, i) => row(i))
+    if (mine >= 10) row(mine)
+    rankEl.replaceChildren(frag)
+  }, 500)
+}
+
 function setupChat() {
   setInterval(() => {
     const out = isOut()
@@ -188,25 +226,54 @@ function setupChat() {
 }
 
 // ------------------------------------------------------------------ musica
-let currentMidi: { b: string; n: string } | null = null
+// El creador de la sala carga sus MIDIs (quedan guardados en su navegador) y se mandan a todos.
+// En cada ronda suena un tema distinto al azar; si no hay MIDIs suena el tema original.
+const MUTE_KEY = 'uberleben.online.mute'
+const playlist: (Song | null)[] = []
+let wantMu = -1
+let playingMu = -2
 
 function setupMusic() {
-  music.onChange = () => (musicEl.textContent = music.name || 'sin musica')
+  music.onChange = () => (musicEl.textContent = music.name ? '♪ ' + music.name : '')
+  const label = () => (muteBtn.textContent = isMuted() ? 'Musica: OFF' : 'Musica: ON')
   muteBtn.onclick = () => {
-    const m = toggleMute()
-    muteBtn.textContent = m ? 'Musica: OFF' : 'Musica: ON'
+    toggleMute()
+    localStorage.setItem(MUTE_KEY, isMuted() ? '1' : '0')
+    label()
     muteBtn.blur()
   }
-  playOriginal()
+  if (localStorage.getItem(MUTE_KEY) === '1') toggleMute()
+  label()
+  W.onRound = (rnd) => playMu(rnd.mu ?? -1)
 }
 
-function playMidiB64(b: string, n: string) {
-  try {
-    playSong(parseMidi(fromB64(b), n))
-  } catch (e: any) {
-    W.status = 'No se pudo leer el MIDI: ' + (e?.message || e)
+function playMu(i: number) {
+  wantMu = i
+  const song = i >= 0 ? playlist[i] : null
+  if (song) {
+    if (playingMu !== i) {
+      playSong(song)
+      playingMu = i
+    }
+  } else if (playingMu !== -1) {
     playOriginal()
+    playingMu = -1
   }
+}
+
+function addSong(i: number, n: string, b: string) {
+  try {
+    playlist[i] = parseMidi(fromB64(b), n)
+  } catch (e: any) {
+    playlist[i] = null
+    console.warn('MIDI', n, e)
+  }
+  if (wantMu === i) playMu(i)
+}
+
+function clearSongs() {
+  playlist.length = 0
+  playMu(-1)
 }
 
 // ------------------------------------------------------------------ UI
@@ -283,7 +350,7 @@ async function createRoom(r: Renderer) {
       dir.addPlayer(slot, name)
       sendNames()
       host.send(slot, JSON.stringify(dir.makeSync()))
-      if (currentMidi) host.send(slot, JSON.stringify({ t: 'music', ...currentMidi }))
+      hostSongs.forEach((sg, i) => host.send(slot, JSON.stringify({ t: 'song', i, n: sg.n, b: sg.b })))
     },
     onLeave(slot) {
       dir.removePlayer(slot)
@@ -339,7 +406,7 @@ async function createRoom(r: Renderer) {
   startPlaying(r)
   showBar(code, true)
   setupHostOptions(dir)
-  setupHostMusic(host)
+  setupHostMusic(host, dir)
   ;(window as any).__online = { W, dir, host, G, game, L }
   const bots = Math.min(99, Number(params.get('bots') || 0))
   if (bots > 0) addBots(dir, bots)
@@ -362,42 +429,92 @@ function addBots(dir: Director, n: number) {
       }
       b.x = Math.max(20, Math.min(300, b.x + b.vx))
       b.y = Math.max(20, Math.min(220, b.y + b.vy))
-      dir.onReport(b.slot, { t: 'p', r: dir.round, x: b.x, y: b.y, z: -240, s: 0, f: 0, fl: 2, st: 0 })
+      dir.onReport(b.slot, { t: 'p', r: dir.round, x: b.x, y: b.y, z: -240, s: 0, f: 0, fl: 2, st: 0, pt: Math.floor(dir.tm / 4) })
     }
   }, 50)
 }
 
-function setupHostMusic(host: Host) {
+const SONGS_KEY = 'uberleben.online.midis'
+const hostSongs: { n: string; b: string }[] = []
+
+function setupHostMusic(host: Host, dir: Director) {
   const file = $<HTMLInputElement>('midifile')
-  $<HTMLButtonElement>('o-midi').onclick = (e) => {
+  const countBtn = $<HTMLButtonElement>('o-midi')
+  const label = () => (countBtn.textContent = 'Cargar MIDIs… (' + hostSongs.length + ')')
+  const save = () => {
+    try {
+      localStorage.setItem(SONGS_KEY, JSON.stringify(hostSongs))
+    } catch {
+      W.status = 'No entran mas MIDIs en el navegador'
+    }
+  }
+  try {
+    for (const sg of JSON.parse(localStorage.getItem(SONGS_KEY) || '[]')) if (sg && sg.n && sg.b) hostSongs.push(sg)
+  } catch {
+    /* nada */
+  }
+  hostSongs.forEach((sg, i) => addSong(i, sg.n, sg.b))
+  label()
+  // tema de cada ronda: al azar, distinto al anterior
+  dir.pickSong = () => {
+    const n = playlist.length
+    if (!n) return -1
+    let i = Math.floor(Math.random() * n)
+    if (n > 1) while (i === dir.curSong || !playlist[i]) i = Math.floor(Math.random() * n)
+    return i
+  }
+  countBtn.onclick = (e) => {
     ;(e.target as HTMLElement).blur()
     file.click()
   }
   file.onchange = async () => {
-    const f = file.files?.[0]
+    const files = [...(file.files || [])]
     file.value = ''
-    if (!f) return
-    if (f.size > 400 * 1024) {
-      W.status = 'El MIDI es muy grande (maximo 400 KB)'
-      return
+    for (const f of files) {
+      if (f.size > 180 * 1024) {
+        W.status = f.name + ': muy grande (maximo 180 KB)'
+        continue
+      }
+      const buf = await f.arrayBuffer()
+      const n = f.name.replace(/\.midi?$/i, '').replace(/_+/g, ' ').trim().slice(0, 40)
+      try {
+        parseMidi(buf, n)
+      } catch (e: any) {
+        W.status = f.name + ': ' + (e?.message || e)
+        continue
+      }
+      if (hostSongs.some((sg) => sg.n === n)) continue
+      const sg = { n, b: toB64(buf) }
+      const i = hostSongs.push(sg) - 1
+      addSong(i, sg.n, sg.b)
+      host.broadcast(JSON.stringify({ t: 'song', i, n: sg.n, b: sg.b }))
     }
-    const buf = await f.arrayBuffer()
-    const n = f.name.replace(/\.midi?$/i, '').slice(0, 40)
-    try {
-      playSong(parseMidi(buf, n))
-    } catch (e: any) {
-      W.status = 'No se pudo leer el MIDI: ' + (e?.message || e)
-      return
-    }
-    W.status = ''
-    currentMidi = { b: toB64(buf), n }
-    host.broadcast(JSON.stringify({ t: 'music', ...currentMidi }))
+    save()
+    label()
+    // si estaba sonando el tema original, pasar ya a uno de los cargados
+    if (dir.curSong < 0) nextSong()
   }
-  $<HTMLButtonElement>('o-orig').onclick = (e) => {
+  const nextSong = () => {
+    dir.curSong = dir.pickSong()
+    playMu(dir.curSong)
+    host.broadcast(JSON.stringify({ t: 'mu', i: dir.curSong }))
+  }
+  $<HTMLButtonElement>('o-next').onclick = (e) => {
     ;(e.target as HTMLElement).blur()
-    currentMidi = null
-    playOriginal()
-    host.broadcast(JSON.stringify({ t: 'music', b: '', n: '' }))
+    nextSong()
+  }
+  $<HTMLButtonElement>('o-clear').onclick = (e) => {
+    ;(e.target as HTMLElement).blur()
+    hostSongs.length = 0
+    save()
+    label()
+    clearSongs()
+    dir.curSong = -1
+    host.broadcast(JSON.stringify({ t: 'songs-clear' }))
+  }
+  $<HTMLButtonElement>('o-reset').onclick = (e) => {
+    ;(e.target as HTMLElement).blur()
+    dir.resetScores()
   }
 }
 
@@ -467,9 +584,14 @@ async function joinRoom(r: Renderer, code: string) {
         setCount(m.l.length)
       } else if (m.t === 'chat') {
         addChat(Number(m.slot) || 0, cleanChat(m.n), cleanChat(m.s))
-      } else if (m.t === 'music') {
-        if (m.b) playMidiB64(String(m.b), cleanChat(m.n))
-        else playOriginal()
+      } else if (m.t === 'song') {
+        addSong(Number(m.i) || 0, cleanChat(m.n), String(m.b || ''))
+      } else if (m.t === 'mu') {
+        playMu(Number(m.i))
+      } else if (m.t === 'songs-clear') {
+        clearSongs()
+      } else if (m.t === 'board') {
+        if (Array.isArray(m.l)) W.board = m.l
       } else if (m.t === 'hit') {
         W.me?.receiveHit(Number(m.dir) || 0, Number(m.pow) || 0)
       }
@@ -503,6 +625,7 @@ function startPlaying(_r: Renderer) {
   startGame()
   setupMusic()
   setupChat()
+  setupRank()
   canvas.focus()
 }
 

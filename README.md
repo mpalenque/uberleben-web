@@ -14,7 +14,8 @@ Por ahora está portado el nivel 1 (**Snow**), con el arte, los sonidos y la ló
 4. El que crea la sala elige Nivel (LOCURA / Snow original), Peleas, Sangre, Largo de cueva y Giro (se aplican en la ronda siguiente) y puede forzar **Nueva ronda**.
 
 5. **Chat de los que perdieron:** cuando te chocás (o mientras esperás la ronda) aparece el chat abajo a la izquierda: Enter o T para escribir. Los que siguen vivos no lo ven mientras juegan.
-6. **Música:** suena un tema chiptune original ("Caída Libre"). El que crea la sala puede **Cargar MIDI…** (un `.mid` propio, hasta 400 KB) y se escucha en todas las PCs de la sala; **Tema original** vuelve al de siempre. Cada uno puede apagarla con el botón o la tecla M.
+6. **Música:** el que crea la sala toca **Cargar MIDIs…** y elige uno o varios `.mid` de su PC (quedan guardados en su navegador para la próxima vez). En cada ronda suena uno distinto al azar en todas las PCs de la sala; **Otro tema** cambia ya, **Quitar MIDIs** vuelve al tema chiptune original ("Caída Libre"). Cada uno la apaga con **Música: ON/OFF** o la tecla M (se recuerda).
+7. **Puntaje:** 10 puntos por segundo vivo, 50 por anillo, 150 por anillo de hueco, 25 por golpe, 1000 por aterrizar y +500 al ganador de la ronda. El ranking de la sala está abajo a la derecha y al final de cada ronda; el creador puede **Reiniciar puntos**.
 
 El que crea la sala tiene que dejar la pestaña abierta: su navegador es el "servidor" (WebRTC con PeerJS, sin servidor propio). Cada PC simula su propio jugador con la física original y recibe el mundo (huecos, anillos, velocidad, giro, eventos) del creador 40 veces por segundo.
 Prueba de carga: `online.html?bots=97`.

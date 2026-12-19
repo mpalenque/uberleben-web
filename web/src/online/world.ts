@@ -46,6 +46,7 @@ export interface RoundP {
   bl: number // sangre
   fi: number // peleas
   hue: number
+  mu?: number // tema de musica de la ronda (-1 = tema original)
 }
 export interface WParams {
   fogT?: number
@@ -97,6 +98,7 @@ export interface Report {
   f: number
   fl: number
   st: number
+  pt: number // puntos de la ronda
 }
 
 export const PSPR = ['spr_guy', 'spr_hit', 'spr_punch', 'spr_hurt', 'spr_hurtnoblood', 'spr_parachute', 'spr_land', 'spr_explosion']
@@ -129,6 +131,10 @@ export const W = {
   bestTime: '',
   status: '',
   ticks: 0,
+  /** ranking de la sala: [slot, puntos] ordenado */
+  board: [] as [number, number][],
+  /** se llama al empezar cada ronda (para cambiar la musica) */
+  onRound: (_r: RoundP) => {},
   /** envia un mensaje al director (por red, o directo si somos el creador) */
   send: (_m: any) => {},
 }
@@ -259,7 +265,30 @@ export class NetPlayer extends LPlayer {
   static objName = 'player'
   invuln = 0
   name = ''
+  /** puntos de la ronda: 10 por segundo vivo, anillo 50, anillo del hueco 150, golpe 25, aterrizar 1000 */
+  pts = 0
+  private ptAcc = 0
+  private lastStr = 0
+  private landedScored = false
   private reported = false
+
+  private score() {
+    if (this.str > this.lastStr) {
+      this.pts += (this.str - this.lastStr) * 50
+      this.lastStr = this.str
+    }
+    if (this.dead === 0) {
+      if (++this.ptAcc >= 4) {
+        this.ptAcc = 0
+        this.pts += 1
+      }
+    }
+    if (!this.landedScored && this.sprite === spr('spr_land')) {
+      this.landedScored = true
+      this.pts += 1000
+      sound_play('s_got')
+    }
+  }
 
   inputDir(d: Dir): boolean {
     const k: Record<Dir, [string, string]> = {
@@ -295,6 +324,7 @@ export class NetPlayer extends LPlayer {
 
   step() {
     if (this.invuln > 0) this.invuln--
+    this.score()
     super.step()
     // golpes a jugadores remotos (el original solo veia jugadores locales)
     // misma condicion que el original (precedencia GML: left or right or up or (down and fight))
@@ -307,6 +337,7 @@ export class NetPlayer extends LPlayer {
           this.image_single = -1
           if (this.win === 0) this.sprite = spr('spr_punch')
           sound_play(['s_punch', 's_punch2', 's_punch3'][dice(2)])
+          this.pts += 25
           W.send({ t: 'punch', v: r.slot, dir: point_direction(r.x, r.y, this.x, this.y) - 180, pow: 12 - dist + this.str })
         }
       }
@@ -356,7 +387,7 @@ export class NetPlayer extends LPlayer {
     return {
       t: 'p', r: W.round,
       x: Math.round(this.x * 8) / 8, y: Math.round(this.y * 8) / 8, z: Math.round(this.z),
-      s: Math.max(0, PSPR.indexOf(sp.name)), f: Math.floor(this.image_index) % sp.n, fl, st: this.str,
+      s: Math.max(0, PSPR.indexOf(sp.name)), f: Math.floor(this.image_index) % sp.n, fl, st: this.str, pt: this.pts,
     }
   }
 }
@@ -475,6 +506,7 @@ export class Hud extends Inst {
     this.shadow(2, 2, fmtTime(W.tm) + '#' + (W.lastTime || '0:0:0'), col)
     R.halign = 2
     this.shadow(636, 2, 'SALA ' + W.code + '#VIVOS ' + W.alive + '/' + W.total, col)
+    if (me) this.shadow(636, 34, 'PUNTOS ' + me.pts, [255, 220, 0])
 
     if (W.bannerT > 0) {
       R.setFont('font1')
@@ -494,6 +526,11 @@ export class Hud extends Inst {
       R.drawText(320, 180, W.results, hsl(h, 1, 0.65), hsl(h, 1, 0.65), hsl(h + 90, 1, 0.5), hsl(h + 90, 1, 0.5), 1)
       R.setFont('font0')
       this.shadow(320, 230, 'Nueva ronda en un momento...', c_white)
+      const top = W.board.slice(0, 5)
+      if (top.length) {
+        this.shadow(320, 270, 'RANKING DE LA SALA', [255, 220, 0])
+        top.forEach(([slot, pts], i) => this.shadow(320, 290 + i * 16, i + 1 + '. ' + (W.names.get(slot) || '#' + (slot + 1)) + '  ' + pts, playerColor(slot)))
+      }
     } else if (!me) {
       this.shadow(320, 440, 'Entrando a la sala...', c_white)
     } else if (me.dead !== 0 && me.sprite !== spr('spr_land')) {
@@ -558,6 +595,7 @@ export function resetRound(rnd: RoundP, spawn: 'start' | 'late' | 'none') {
   instance_create(0, 0, Fadein)
   instance_create(0, 32, Hud)
   if (spawn !== 'none') spawnMe(spawn === 'late')
+  W.onRound(rnd)
 }
 
 function spawnHole(p: HoleP): NetHoles {
@@ -750,6 +788,12 @@ export class Director {
   private wantNewRound = true
   private landingSpawned = 0
   takenCoins = new Set<number>()
+  /** puntos acumulados en la sala por jugador */
+  totals = new Map<number, number>()
+  private banked = false
+  /** elige el tema de cada ronda (lo define online-main) */
+  pickSong: () => number = () => -1
+  curSong = -1
 
   setW(w: WParams) {
     Object.assign(this.w, w)
@@ -863,6 +907,8 @@ export class Director {
     this.time = 50
     this.landingSpawned = 0
     this.takenCoins.clear()
+    this.banked = false
+    this.curSong = this.pickSong()
     const s = this.settings
     if (s.spin === 2) this.ddaccel = dice(1) === 0 ? -1 - random(1) : 1 + random(1)
     if (s.spin === 1) this.dd = random(360)
@@ -876,7 +922,7 @@ export class Director {
       p.landed = false
       p.rep = null
     }
-    this.pending = { h: [], c: [], cg: [], w: null, b: '', res: undefined, rnd: { n: this.round, lo: s.locura, bl: s.blood, fi: s.fight, hue: this.hue } }
+    this.pending = { h: [], c: [], cg: [], w: null, b: '', res: undefined, rnd: { n: this.round, lo: s.locura, bl: s.blood, fi: s.fight, hue: this.hue, mu: this.curSong } }
   }
 
   private startEvent() {
@@ -1014,18 +1060,46 @@ export class Director {
   private computeResults() {
     const ps = [...this.players.values()].filter((p) => p.round === this.round && p.deathTick > 0)
     const nm = (p: PState) => p.name || '#' + (p.slot + 1)
+    let winners: PState[] = []
     if (!ps.length) {
       this.results = ''
     } else {
       const landed = ps.filter((p) => p.landed)
-      if (landed.length) this.results = (landed.length === 1 ? 'LLEGO ' : 'LLEGARON ') + landed.slice(0, 4).map(nm).join(', ')
-      else {
+      if (landed.length) {
+        winners = landed
+        this.results = (landed.length === 1 ? 'LLEGO ' : 'LLEGARON ') + landed.slice(0, 4).map(nm).join(', ')
+      } else {
         const last = Math.max(...ps.map((p) => p.deathTick))
-        const best = ps.filter((p) => p.deathTick === last)
-        this.results = 'GANO ' + best.slice(0, 3).map(nm).join(', ')
+        winners = ps.filter((p) => p.deathTick === last)
+        this.results = 'GANO ' + winners.slice(0, 3).map(nm).join(', ')
       }
+      if (ps.length > 1) this.results += ' +500'
     }
+    // sumar los puntos de la ronda al total de la sala (+500 al ganador si jugaron 2 o mas)
+    for (const p of this.players.values()) {
+      if (!p.rep || p.rep.r !== this.round) continue
+      let add = Math.max(0, Math.min(1000000, Math.floor(p.rep.pt || 0)))
+      if (ps.length > 1 && winners.includes(p)) add += 500
+      this.totals.set(p.slot, (this.totals.get(p.slot) || 0) + add)
+    }
+    this.banked = true
     this.pending.res = this.results
+  }
+
+  resetScores() {
+    this.totals.clear()
+  }
+
+  /** Ranking: total de la sala + lo que lleva en la ronda actual. */
+  scoreBoard(): [number, number][] {
+    const l: [number, number][] = []
+    for (const p of this.players.values()) {
+      if (!p.connected) continue
+      let pts = this.totals.get(p.slot) || 0
+      if (!this.banked && p.rep && p.rep.r === this.round) pts += Math.max(0, Math.floor(p.rep.pt || 0))
+      l.push([p.slot, pts])
+    }
+    return l.sort((a, b) => b[1] - a[1] || a[0] - b[0])
   }
 
   /** Estado completo para alguien que entra en medio de la ronda. */
@@ -1038,7 +1112,7 @@ export class Director {
     const coins: CoinP[] = instancesOf<NetCoin>(NetCoin).map((c) => ({ id: c.nid, x: c.x, y: c.y, im: c.image_index, an: c.image_angle, z: c.z }))
     return {
       t: 'sync', n: this.n,
-      rnd: { n: this.round, lo: this.settings.locura, bl: this.settings.blood, fi: this.settings.fight, hue: W.hue },
+      rnd: { n: this.round, lo: this.settings.locura, bl: this.settings.blood, fi: this.settings.fight, hue: W.hue, mu: this.curSong },
       s: this.speeds, d: this.dd, tm: this.tm, al: W.alive, to: W.total, hue: W.hue,
       w: { ...this.w }, holes, coins, res: this.results,
     }

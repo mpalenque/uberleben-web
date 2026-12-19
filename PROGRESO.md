@@ -58,3 +58,8 @@
 - `src/online/music.ts`: lector de MIDI (formato 0/1, mapa de tempo) + sintetizador chiptune (pulso, triángulo, ruido para batería) y un tema original. El host puede cargar un `.mid` que se manda por la sala.
 - Se sacó el evento TURBO (subía la velocidad a 30) en LOCURA (`locura.html` y online); el cliente online se pone al día de a 1 paso cada 100 ms para que no se sienta acelerado.
 - `input.ts` ignora teclas cuando se escribe en un campo de texto.
+
+## 2026-12-19 — Temas al azar por ronda y puntaje
+- Lista de MIDIs del creador de la sala (guardada en localStorage, se manda a cada jugador que entra); `RoundP.mu` dice qué tema suena en cada ronda (al azar, sin repetir el anterior). Botón/tecla M para apagar la música (se recuerda).
+- Puntaje: el jugador suma en su PC (vivo, anillos, golpes, aterrizaje) y lo manda en el reporte; el creador suma los totales de la sala al terminar cada ronda (+500 al ganador) y manda el ranking cada 0,5 s.
+- Los `.mid` de la raíz del proyecto están en `.gitignore`: no se publican en el sitio.

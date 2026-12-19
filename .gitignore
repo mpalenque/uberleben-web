@@ -4,3 +4,7 @@ extracted/
 web/node_modules/
 web/dist/
 __pycache__/
+
+# MIDIs propios (no se publican)
+/*.mid
+/*.midi

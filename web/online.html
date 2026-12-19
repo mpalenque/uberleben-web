@@ -42,6 +42,12 @@
   #chatin { width: 100%; box-sizing: border-box; margin-top: 4px; background: #111; color: #fff; border: 1px solid #c06;
     padding: 5px; font: inherit; }
   #musicname { color: #fc6; }
+  #rank { position: fixed; right: 10px; bottom: 10px; width: 210px; z-index: 6; background: rgba(0,0,0,.72);
+    border: 2px solid #fc0; padding: 6px 8px; font-size: 13px; line-height: 1.4; }
+  #rank[hidden] { display: none; }
+  #rank .t { color: #fc0; font-weight: bold; margin-bottom: 2px; }
+  #rank div:not(.t) { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; overflow: hidden; }
+  #rank .me { background: rgba(255,255,255,.15); }
   #closed { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: flex; flex-direction: column;
     align-items: center; justify-content: center; z-index: 20; font-size: 20px; text-align: center; }
   #closed[hidden] { display: none; }
@@ -63,9 +69,11 @@
     <label>Cueva <select id="o-len"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option><option value="3">Ridiculous</option><option value="4">Endless</option></select></label>
     <label>Giro <select id="o-spin"><option value="0">Off</option><option value="1">Static</option><option value="2">Constant</option><option value="4">Random</option><option value="5">Spastic</option></select></label>
     <button id="o-new">Nueva ronda</button>
-    <button id="o-midi" title="Se escucha en todas las PCs de la sala">Cargar MIDI…</button>
-    <button id="o-orig">Tema original</button>
-    <input id="midifile" type="file" accept=".mid,.midi,audio/midi" hidden>
+    <button id="o-midi" title="Elegi uno o varios .mid: en cada ronda suena uno distinto al azar en todas las PCs de la sala">Cargar MIDIs…</button>
+    <button id="o-next">Otro tema</button>
+    <button id="o-clear" title="Volver al tema original">Quitar MIDIs</button>
+    <button id="o-reset">Reiniciar puntos</button>
+    <input id="midifile" type="file" accept=".mid,.midi,audio/midi" multiple hidden>
   </div>
 </div>
 <div id="wrap"><canvas id="game" width="640" height="480" tabindex="0"></canvas></div>
@@ -83,6 +91,7 @@
     </div>
   </div>
 </div>
+<div id="rank" hidden></div>
 <div id="chat" hidden>
   <div class="t">Chat de los que perdieron</div>
   <div id="chatlog"></div>
