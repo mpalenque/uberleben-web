@@ -31,3 +31,8 @@
 - Probado en Chrome headless: menú, juego, golpes, muerte y reinicio, paracaídas y aterrizaje, Esc al menú, récord guardado, Spin (personajes derechos), sangre y replay. Sin errores de consola.
 - Solo Snow: la opción Level del menú queda fija en Snow.
 - **Pendiente (Etapa 5–6):** comparar cuadro a cuadro con el video, verificar el volumen relativo de los sonidos, joysticks reales, documentar en docs/ (FLUJO/FISICA), build estático y deploy.
+
+## 2026-12-19 — Publicado
+- Repo: https://github.com/mpalenque/uberleben-web (público). Jugar: https://mpalenque.github.io/uberleben-web/
+- Deploy automático con GitHub Actions (`.github/workflows/pages.yml`) en cada push a `master`: `npm ci && npm run build` en `web/` → Pages.
+- Red local: `npm run dev:lan` dentro de `web/`.
