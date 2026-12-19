@@ -147,6 +147,7 @@ export function instance_create<T extends Inst>(x: number, y: number, C: new () 
 }
 
 function isA(o: Inst, C: ObjClass): boolean {
+  if (o instanceof (C as any)) return true
   let k: ObjClass | undefined = o.obj
   while (k) {
     if (k === C) return true
@@ -238,6 +239,18 @@ export function place_meeting_inst(a: Inst, b: Inst): boolean {
   const t = Math.max(ma.top, mb.top)
   const btm = Math.min(ma.bottom, mb.bottom)
   if (l > r || t > btm) return false
+  // Mascara con transformacion propia (rotacion/escala): se prueba punto a punto contra la mascara de a.
+  const hb = (b as any).pointHit as undefined | ((x: number, y: number) => boolean)
+  if (hb) {
+    const m = ma.spr.precise ? getMask(ma.spr, ma.frame) : null
+    for (let y = ma.top; y <= ma.bottom; y++)
+      for (let x = ma.left; x <= ma.right; x++) {
+        const ax = x - ma.ox, ay = y - ma.oy
+        if (m && m[ay * ma.spr.w + ax] !== 1) continue
+        if (hb.call(b, x, y)) return true
+      }
+    return false
+  }
   const pa = ma.spr.precise ? getMask(ma.spr, ma.frame) : null
   const pb = mb.spr.precise ? getMask(mb.spr, mb.frame) : null
   if (!pa && !pb) return true

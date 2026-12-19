@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:,">
+<title>Überleben LOCURA — control</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color: #fff;
+    font: bold 18px "Fixedsys", "Courier New", monospace; user-select: none; -webkit-user-select: none;
+    touch-action: none; overscroll-behavior: none; }
+  #join { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; }
+  #join h1 { margin: 0; font-size: 34px; background: linear-gradient(90deg,#f0f,#0ff,#ff0,#f0f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #join input { font: bold 34px monospace; width: 6.2em; text-align: center; text-transform: uppercase; padding: 8px; border-radius: 10px; border: 3px solid #0ff; background: #000; color: #fff; }
+  #join button, #again { font: bold 22px monospace; padding: 12px 26px; border-radius: 12px; border: 0; background: #0ff; color: #000; }
+  #join .err { color: #f66; min-height: 1.2em; font-size: 15px; }
+  #pad { position: fixed; inset: 0; display: none; flex-direction: column; }
+  #top { padding: 14px 16px 6px; display: flex; justify-content: space-between; align-items: flex-start; text-shadow: 0 2px 0 #000; }
+  #num { font-size: 56px; line-height: 1; }
+  #info { text-align: right; font-size: 16px; line-height: 1.5; }
+  #status { text-align: center; font-size: 26px; padding: 4px; text-shadow: 0 2px 0 #000; min-height: 1.5em; }
+  #ev { text-align: center; font-size: 22px; min-height: 1.3em; color: #ff0; text-shadow: 0 2px 0 #000; animation: blink .4s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .35 } }
+  #zone { flex: 1; position: relative; margin: 10px; border-radius: 24px; background: rgba(0,0,0,.28); border: 3px dashed rgba(255,255,255,.45); }
+  #zone .hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: rgba(255,255,255,.7); font-size: 18px; padding: 20px; pointer-events: none; }
+  #base, #knob { position: absolute; border-radius: 50%; pointer-events: none; display: none; transform: translate(-50%,-50%); }
+  #base { width: 150px; height: 150px; border: 4px solid rgba(255,255,255,.7); background: rgba(0,0,0,.25); }
+  #knob { width: 70px; height: 70px; background: #fff; box-shadow: 0 4px 0 #000; }
+  #arrows { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font-size: 13px; color: rgba(255,255,255,.6); pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="join">
+  <h1>LOCURA</h1>
+  <div>Código de la sala</div>
+  <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <button id="go">ENTRAR</button>
+  <div class="err" id="err"></div>
+</div>
+<div id="pad">
+  <div id="top"><div id="num">#?</div><div id="info"></div></div>
+  <div id="status">Conectando…</div>
+  <div id="ev"></div>
+  <div id="zone">
+    <div class="hint" id="hint">Apoyá el dedo y movelo para volar.<br>Toque rápido hacia un rival = piña</div>
+    <div id="base"></div><div id="knob"></div>
+    <div id="arrows">también funcionan las flechas del teclado</div>
+  </div>
+</div>
+<script type="module" src="/src/locura/control-main.ts"></script>
+</body>
+</html>

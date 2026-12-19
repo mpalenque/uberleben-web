@@ -36,3 +36,12 @@
 - Repo: https://github.com/mpalenque/uberleben-web (público). Jugar: https://mpalenque.github.io/uberleben-web/
 - Deploy automático con GitHub Actions (`.github/workflows/pages.yml`) en cada push a `master`: `npm ci && npm run build` en `web/` → Pages.
 - Red local: `npm run dev:lan` dentro de `web/`.
+
+## 2026-12-19 — Versión LOCURA (hasta 100 jugadores)
+- Páginas nuevas (la original `index.html` no cambia de comportamiento):
+  - `web/locura.html` → pantalla grande / host. `src/locura/lobjects.ts` (sala, LCamera, LHoles, LPlayer, HUD, eventos), `net.ts` (PeerJS), `colors.ts` (100 colores: 7 originales + ángulo dorado).
+  - `web/control.html` → control del celular (joystick táctil de 8 direcciones, flechas en PC, vibración, wake lock, reconexión con token).
+- Nivel LOCURA: cuevas de los 6 niveles mezcladas, huecos con giro, latido o deslizamiento (colisión precisa con transformación inversa), niebla arcoíris, confeti, 10 eventos al azar cada 7–12 s, cartel de ganador por ronda y zoom automático de la cámara (45–62°) para que entren todos.
+- Colisiones por "cruce de plano" (no por `z == -240`) para que TURBO/CÁMARA LENTA no salteen huecos.
+- Refactor mínimo y neutro del original: `Player.inputDir()`, `isA` con `instanceof`, `pointHit` en colisiones, escala de texto, `R.fov`.
+- Probado: host + 3 celulares headless conectados por PeerJS, joystick moviendo al jugador, evento GIGANTES, 100 bots a 40 pasos/s sin caídas.

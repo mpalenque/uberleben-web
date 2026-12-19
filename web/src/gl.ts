@@ -85,6 +85,7 @@ export class Renderer {
   fogStart = 0
   fogEnd = 1
   additive = false
+  fov = 45 // grados (GM6 usa 45)
 
   constructor(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { antialias: false, depth: true, alpha: false, premultipliedAlpha: false })
@@ -235,7 +236,7 @@ export class Renderer {
       0, 0, 0, 1,
     ]
     const near = 1, far = 32000
-    const f = 1 / Math.tan((45 * Math.PI) / 180 / 2)
+    const f = 1 / Math.tan((this.fov * Math.PI) / 180 / 2)
     const aspect = 640 / 480
     const P: Mat = [
       f / aspect, 0, 0, 0,
@@ -298,6 +299,10 @@ export class Renderer {
     const c = Math.cos(a), s = Math.sin(a)
     const R: Mat = [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
     this.world = mul(R, this.world)
+  }
+  transformAddScaling(sx: number, sy: number, sz: number) {
+    const S: Mat = [sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, sz, 0, 0, 0, 0, 1]
+    this.world = mul(S, this.world)
   }
   transformAddTranslation(x: number, y: number, z: number) {
     const T: Mat = [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z, 0, 0, 0, 1]
@@ -418,15 +423,15 @@ export class Renderer {
   }
 
   /** draw_text / draw_text_color: '#' es salto de linea. Gradiente vertical por glifo (c1..c4 = TL,TR,BR,BL). */
-  drawText(x: number, y: number, str: string, c1?: RGB, c2?: RGB, c3?: RGB, c4?: RGB, alpha = this.alpha) {
+  drawText(x: number, y: number, str: string, c1?: RGB, c2?: RGB, c3?: RGB, c4?: RGB, alpha = this.alpha, scale = 1) {
     const f = this.font || fonts['font0']
     const lines = str.split('#')
-    const lh = f.lineH
+    const lh = f.lineH * scale
     lines.forEach((line, li) => {
       let w = 0
       for (const ch of line) {
         const g = f.glyphs.get(ch.charCodeAt(0))
-        if (g) w += g[4]
+        if (g) w += g[4] * scale
       }
       let cx = x
       if (this.halign === 1) cx = x - Math.floor(w / 2)
@@ -437,21 +442,31 @@ export class Renderer {
         if (!g) continue
         const [gx, gy, gw, gh, shift, off] = g
         const u0 = gx / f.texW, v0 = gy / f.texH, u1 = (gx + gw) / f.texW, v1 = (gy + gh) / f.texH
-        const X = cx + off
+        const X = cx + off * scale
         const top = c1 ?? this.color
         const topR = c2 ?? this.color
         const botR = c3 ?? this.color
         const bot = c4 ?? this.color
         this.quad(f.texture, [
           [X, cy, 0, u0, v0],
-          [X + gw, cy, 0, u1, v0],
-          [X + gw, cy + gh, 0, u1, v1],
-          [X, cy + gh, 0, u0, v1],
+          [X + gw * scale, cy, 0, u1, v0],
+          [X + gw * scale, cy + gh * scale, 0, u1, v1],
+          [X, cy + gh * scale, 0, u0, v1],
         ], [top, topR, botR, bot], alpha)
-        cx += shift
+        cx += shift * scale
       }
     })
   }
+}
+
+/** Proyecta un punto del mundo a coordenadas de pantalla 640x480 con la proyeccion actual. */
+export function projectToScreen(r: Renderer, x: number, y: number, z: number): [number, number, boolean] {
+  const m = r.vp
+  const cx = m[0] * x + m[1] * y + m[2] * z + m[3]
+  const cy = m[4] * x + m[5] * y + m[6] * z + m[7]
+  const cw = m[12] * x + m[13] * y + m[14] * z + m[15]
+  if (cw <= 0) return [0, 0, false]
+  return [(cx / cw + 1) * 320, (1 - cy / cw) * 240, true]
 }
 
 export function spriteTex(spr: SpriteDef, frame: number): WebGLTexture {

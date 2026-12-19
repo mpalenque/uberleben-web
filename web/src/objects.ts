@@ -47,7 +47,7 @@ function loadLoc(): boolean {
 
 // ------------------------------------------------------------------ scripts
 /** script start() */
-function start(p: Player) {
+export function start(p: Player) {
   p.color = c_white
   p.z = -240
   p.fric = 0.7
@@ -63,7 +63,7 @@ function start(p: Player) {
 }
 
 /** script controlset() */
-function controlset(p: Player) {
+export function controlset(p: Player) {
   const c = G.controls[p.p]
   if (c === 0) { p.k_up = vk.up; p.k_down = vk.down; p.k_left = vk.left; p.k_right = vk.right }
   if (c === 1) { p.k_right = ord('D'); p.k_left = ord('A'); p.k_up = ord('W'); p.k_down = ord('S') }
@@ -74,7 +74,7 @@ function controlset(p: Player) {
   if (c === 6) { p.joystick = 2 }
 }
 
-type Dir = 'left' | 'right' | 'up' | 'down'
+export type Dir = 'left' | 'right' | 'up' | 'down'
 /** scripts press()/release(): 1 = recien presionado, 2 = mantenido, -1 = recien soltado, 0 = nada */
 function press(p: Player, k: Dir) {
   if (p[k] === 1) p[k] = 2
@@ -310,7 +310,17 @@ export class Player extends Inst {
     start(this)
   }
 
-  private die() {
+  /** Entrada de una direccion (teclado / joystick / mouse), igual que en el original. */
+  inputDir(d: Dir): boolean {
+    const e = this.e
+    const j = this.joystick
+    if (d === 'right') return (j === 0 && keyboard_check(this.k_right)) || (j === 1 && joystick_xpos(this.jid) > 0.5) || (j === 2 && mouse.x > 320 + e)
+    if (d === 'left') return (j === 0 && keyboard_check(this.k_left)) || (j === 1 && joystick_xpos(this.jid) < -0.5) || (j === 2 && mouse.x < 320 - e)
+    if (d === 'up') return (j === 0 && keyboard_check(this.k_up)) || (j === 1 && joystick_ypos(this.jid) < -0.5) || (j === 2 && mouse.y < 240 - e)
+    return (j === 0 && keyboard_check(this.k_down)) || (j === 1 && joystick_ypos(this.jid) > 0.5) || (j === 2 && mouse.y > 240 + e)
+  }
+
+  protected die() {
     this.dead = 1
     this.sprite = spr('spr_hurt')
     sound_play('s_hit')
@@ -335,16 +345,10 @@ export class Player extends Inst {
     }
     this.e = 10
     this.z -= this.zspeed
-    const e = this.e
-    const j = this.joystick
-    if ((j === 0 && keyboard_check(this.k_right)) || (j === 1 && joystick_xpos(this.jid) > 0.5) || (j === 2 && mouse.x > 320 + e)) press(this, 'right')
-    else release(this, 'right')
-    if ((j === 0 && keyboard_check(this.k_left)) || (j === 1 && joystick_xpos(this.jid) < -0.5) || (j === 2 && mouse.x < 320 - e)) press(this, 'left')
-    else release(this, 'left')
-    if ((j === 0 && keyboard_check(this.k_up)) || (j === 1 && joystick_ypos(this.jid) < -0.5) || (j === 2 && mouse.y < 240 - e)) press(this, 'up')
-    else release(this, 'up')
-    if ((j === 0 && keyboard_check(this.k_down)) || (j === 1 && joystick_ypos(this.jid) > 0.5) || (j === 2 && mouse.y > 240 + e)) press(this, 'down')
-    else release(this, 'down')
+    for (const d of ['right', 'left', 'up', 'down'] as Dir[]) {
+      if (this.inputDir(d)) press(this, d)
+      else release(this, d)
+    }
 
     if (this.dead === 0) {
       // precedencia GML: left=1 or right=1 or up=1 or (down=1 and fight=1)
